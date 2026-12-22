@@ -214,12 +214,15 @@ if ( ! class_exists( 'Netfett_Update_Checker' ) ) {
 			$body = wp_remote_retrieve_body( $response );
 			$data = json_decode( $body, true );
 
-			if ( empty( $data ) || ! isset( $data['tag_name'] ) ) {
+			// Normalize version (e.g. 'v1.2.0' -> '1.2.0').
+			$tag     = $data['tag_name'] ?? null;
+			$version = is_string( $tag ) ? ltrim( $tag, 'vV' ) : '';
+
+			if ( '' === trim( $version ) ) {
+				// Back off just as for a transport error if a 200 response is unusable.
+				set_site_transient( $this->cache_key, 'error', 15 * MINUTE_IN_SECONDS );
 				return false;
 			}
-
-			// Normalize version (e.g. 'v1.2.0' -> '1.2.0')
-			$version = ltrim( $data['tag_name'], 'vV' );
 
 			// Determine download URL: prefer dedicated .zip release asset, fallback to source zipball
 			$download_url = '';
